@@ -1,0 +1,78 @@
+import numpy as np
+import matplotlib.pyplot as plt
+
+def sigmoide(x):
+    """Função de ativação Sigmoide."""
+    return 1 / (1 + np.exp(-x))
+
+def derivada_sigmoide(x):
+    """Derivada da função Sigmoide (entrada deve ser o valor já ativado)."""
+    return x * (1 - x)
+
+def treinar_mlp():
+    # --- Configurações ---
+    neur = 4 
+    alfa = 0.1 
+    errotolerado = 0.01
+    max_ciclos = 10000
+    
+    listaciclo, listaerro = [], []
+
+    # --- Dados (Problema de Classificação Lógica) ---
+    x = np.array([[1.0, 1.0], [1.0, 0.0], [0.0, 1.0], [0.0, 0.0]])
+    t = np.array([[1.0, 1.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]])
+    
+    amostras, entradas = x.shape
+    numclasses = t.shape[0]
+
+    # --- Inicialização Aleatória ---
+    v = np.random.uniform(-0.5, 0.5, (entradas, neur))
+    v0 = np.random.uniform(-0.5, 0.5, (1, neur))
+    w = np.random.uniform(-0.5, 0.5, (neur, numclasses))
+    w0 = np.random.uniform(-0.5, 0.5, (1, numclasses))
+
+    ciclo = 0
+    errototal = 100
+
+    print("Iniciando treinamento...")
+
+    while errototal > errotolerado and ciclo < max_ciclos:
+        errototal = 0
+        for p in range(amostras):
+            # Forward (Ida)
+            zin = np.dot(x[p, :], v) + v0
+            z = sigmoide(zin)
+            yin = np.dot(z, w) + w0
+            y = sigmoide(yin)
+            
+            alvo_atual = t[:, p].reshape(1, numclasses)
+            
+            # Cálculo do Erro Quadrático Médio
+            erro_amostra = 0.5 * np.sum((alvo_atual - y)**2)
+            errototal += erro_amostra
+            
+            # Backpropagation (Volta)
+            erro_saida = (alvo_atual - y) * derivada_sigmoide(y)
+            erro_oculta = np.dot(erro_saida, w.T) * derivada_sigmoide(z)
+            
+            # Atualização dos Pesos e Bias
+            w += alfa * np.dot(z.T, erro_saida)
+            w0 += alfa * erro_saida
+            v += alfa * np.dot(x[p, :].reshape(-1, 1), erro_oculta)
+            v0 += alfa * erro_oculta
+
+        ciclo += 1
+        listaciclo.append(ciclo)
+        listaerro.append(errototal)
+
+    print(f"Treinamento concluído em {ciclo} ciclos. Erro final: {errototal:.4f}")
+    return listaciclo, listaerro
+
+if __name__ == "__main__":
+    ciclos, erros = treinar_mlp()
+    plt.plot(ciclos, erros)
+    plt.title('Curva de Aprendizado (MLP com Sigmoide)')
+    plt.xlabel('Ciclos')
+    plt.ylabel('Erro Total')
+    plt.grid(True)
+    plt.show()
